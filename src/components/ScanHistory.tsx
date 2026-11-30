@@ -4,6 +4,7 @@ import { useScanHistory } from "../app/useScanHistory";
 import { useSchedulerStatus } from "../app/useSchedulerStatus";
 import { formatMoney } from "../config/dashboard";
 import { Icon } from "./Icons";
+import { cloudMode } from "../auth/supabaseAuth";
 
 export function ScanHistory() {
   const { data, status, message, refresh } = useScanHistory();
@@ -31,7 +32,7 @@ export function ScanHistory() {
   return <section className="history-page">
     <div className="history-hero">
       <div><span className="eyebrow">DURABLE RESEARCH RECORD</span><h1>Completed scan history</h1><p>Only fully evaluated snapshots can enter this {data.retentionDays}-day evidence trail.</p></div>
-      <button className="primary-action" disabled={archiving} onClick={archive}><Icon name="scan"/>{archiving ? "Archiving…" : "Archive current scan"}</button>
+      {!cloudMode && <button className="primary-action" disabled={archiving} onClick={archive}><Icon name="scan"/>{archiving ? "Archiving…" : "Archive current scan"}</button>}
     </div>
     <div className="history-policy">
       <div><span>Configured slot</span><b>{data.scheduleSlots.join(", ")} · {data.timezone}</b></div>
@@ -45,7 +46,7 @@ export function ScanHistory() {
       <div><small>LAST JOB</small><b>{scheduler.jobs[0] ? `${scheduler.jobs[0].status} · attempt ${scheduler.jobs[0].attempts}` : "Awaiting first slot"}</b></div>
     </div>}
     {outcome && <div className="scan-outcome"><span/><p>{outcome}</p></div>}
-    {data.runs.length === 0 ? <div className="empty-panel"><b>No completed snapshots yet</b><p>Archive the current illustrative scan to create the first retry-safe record.</p></div> :
+    {data.runs.length === 0 ? <div className="empty-panel"><b>No completed snapshots yet</b><p>{cloudMode ? "The first EOD cloud scan will publish and retain the top five qualifying setups here." : "Archive the current illustrative scan to create the first retry-safe record."}</p></div> :
       <div className="history-list">{data.runs.map(run => <article className="history-run" key={run.id}>
         <header><div><span className="state ready"><i/>COMPLETE</span><h2>{new Date(run.as_of).toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" })} research snapshot</h2><p>{run.strategyVersion} · {run.universeVersion}</p></div><div className="coverage-ring"><b>{Math.round(run.coverageRatio * 100)}%</b><span>coverage</span></div></header>
         <div className="run-meta"><span>{run.evaluatedCount} evaluated</span><span>{run.excludedCount} excluded</span><span>{run.candidates.length} archived</span><span>{run.source.replaceAll("_", " ")}</span></div>

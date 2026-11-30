@@ -156,6 +156,12 @@ def deliver_notifications(client: SupabaseRest) -> dict[str, int]:
 def retention_and_health(client: SupabaseRest) -> dict[str, Any]:
     history_cutoff = (datetime.now(timezone.utc) - timedelta(days=30)).isoformat()
     client.delete("notification_history", {"created_at": f"lt.{history_cutoff}"})
+    client.update(
+        "trade_alerts",
+        {"status": "EXPIRED"},
+        {"expires_at": f"lt.{datetime.now(timezone.utc).isoformat()}", "status": "eq.ACTIVE"},
+    )
+    client.delete("scan_runs", {"completed_at": f"lt.{history_cutoff}"})
     counts = {}
     for table in ("market_candles", "trade_alerts", "paper_execution_events", "notification_outbox"):
         counts[table] = client.count(table)
@@ -165,4 +171,4 @@ def retention_and_health(client: SupabaseRest) -> dict[str, Any]:
         "checked_at": datetime.now(timezone.utc).isoformat(),
         "details": {"row_counts": counts, "warning": "Review database size in Supabase dashboard" if status == "WARNING" else None},
     }, on_conflict="component")
-    return {"status": status, "row_counts": counts}
+    return {"status": status, "history_cutoff": history_cutoff, "row_counts": counts}

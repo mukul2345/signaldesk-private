@@ -1,6 +1,8 @@
 # SignalDesk Private
 
-> Cloud migration status: the zero-cost Supabase/Vercel foundation is in progress.
+> Cloud migration status: code is ready for provisioning, but scheduled cloud scans
+> are intentionally inactive until Supabase migrations, secrets, and the GitHub
+> `CLOUD_JOBS_ENABLED` switch are configured.
 > See [docs/zero-cost-cloud-deployment.md](docs/zero-cost-cloud-deployment.md).
 
 A new, independent repository for a private cash-equity swing research and trading assistant. Its market-data, broker and alert providers will be replaceable independently.
@@ -79,16 +81,22 @@ The Angel One adapter remains available as an optional future personal-account p
 
 Copy `backend/data/angel-one-instruments.example.json` into the ignored `state/` directory, replace every placeholder with a current Angel One symbol token, and point `angel_one.instruments_path` at that file. Then change `providers.market_data` from `nse_mcp` to `angel_one` in `backend/config.default.json` and restart the API. If authentication, tokens or candle retrieval fail, the scan fails closed.
 
-## Deployment readiness
+## Cloud deployment status
 
-The private paper MVP is packaged as one authenticated production container. It serves the compiled frontend and API from one origin, writes the ledger and caches to a mounted `/data` volume, keeps the EOD scheduler alive and resumes Nifty 500 warm-up automatically. The service fails startup when production persistence or authentication is missing. See the [deployment runbook](docs/deployment.md).
+The Vercel/Supabase deployment is the supported production path. It has a
+serverless API, Supabase authentication/RLS, a durable cloud scan history and a
+GitHub Actions scheduler. It is not active merely by deploying the UI: apply the
+four Supabase migrations, set the rotated secret and owner UUID in GitHub Actions,
+set `CLOUD_JOBS_ENABLED=true`, and run the first EOD job manually. Until then,
+GitHub deliberately marks scheduled runs as **skipped**, avoiding false alerts.
 
-The tracked Vercel configuration is suitable for a static frontend preview only. The supported functional deployment uses a long-running container with a persistent disk because this release intentionally retains SQLite/WAL and an in-process scheduler to stay within the private pilot budget. Real orders remain disabled.
+Cloud market cycles run every 15 minutes during 09:15–15:30 IST, the EOD scan runs
+at 18:30 IST on weekdays, and rolling 30-day scan history is pruned weekly. See
+[zero-cost-cloud-deployment.md](docs/zero-cost-cloud-deployment.md) for the exact
+activation checklist. Real orders remain disabled.
 
-## First implementation milestone
+## Local implementation milestone
 
 The frontend and API now cover official NSE EOD strategy scanning, paper trade plans, account replay, scan history, exchange-session-aware scheduling, health, configuration, validated Nifty 500 candidate generation, staged resumable history warm-up, deterministic split/bonus adjustment and guarded promotion. The current local candidate has 496 symbols; its persisted progress and every activation gate are visible in Settings & Health. Unsupported corporate actions must be reconciled from an authoritative adjusted-price source before promotion. Establish complete coverage and recovery correctness before activating the broader universe, implementing approved real orders or relying on a broker connection.
 
 No cloud hosting or paid subscription is required to run the design locally.
-
-This is a local Git repository. No remote repository or public deployment has been created.

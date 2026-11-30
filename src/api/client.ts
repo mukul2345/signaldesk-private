@@ -9,7 +9,7 @@ class ApiError extends Error {
 }
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
-  const cloudPath = cloudMode ? ({ "/dashboard": "/cloud/dashboard", "/paper/orders": "/cloud/paper/orders", "/paper/account": "/cloud/paper/account", "/portfolio/analysis": "/cloud/portfolio/analysis", "/mvp/daily-brief": "/cloud/mvp/daily-brief", "/validation/performance": "/cloud/validation/performance" } as Record<string, string>)[path] ?? path : path;
+  const cloudPath = cloudMode ? ({ "/dashboard": "/cloud/dashboard", "/paper/orders": "/cloud/paper/orders", "/paper/account": "/cloud/paper/account", "/portfolio/analysis": "/cloud/portfolio/analysis", "/mvp/daily-brief": "/cloud/mvp/daily-brief", "/validation/performance": "/cloud/validation/performance", "/scans/history": "/cloud/scans/history", "/scheduler/status": "/cloud/scheduler/status" } as Record<string, string>)[path] ?? path : path;
   const token = cloudMode ? await accessToken() : null;
   if (cloudMode && !token) throw new ApiError("Your session expired. Please sign in again.", 401);
   const response = await fetch(`${dashboardConfig.apiBaseUrl}${cloudPath}`, {

@@ -14,6 +14,8 @@ on:
     - cron: '0 10 * * 1-5'
     # End-of-day scan/review: 18:30 Asia/Kolkata.
     - cron: '0 13 * * 1-5'
+    # Weekly history retention: Saturday 00:30 Asia/Kolkata, after Friday close.
+    - cron: '0 19 * * 5'
 permissions:
   contents: read
 concurrency:
@@ -28,7 +30,7 @@ jobs:
       SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
       SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
       SIGNALDESK_OWNER_ID: ${{ secrets.SIGNALDESK_OWNER_ID }}
-      JOB_NAME: ${{ inputs.job || (github.event.schedule == '0 13 * * 1-5' && 'eod-cycle' || 'market-cycle') }}
+      JOB_NAME: ${{ inputs.job || (github.event.schedule == '0 13 * * 1-5' && 'eod-cycle' || github.event.schedule == '0 19 * * 5' && 'retention' || 'market-cycle') }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5

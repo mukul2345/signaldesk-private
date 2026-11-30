@@ -77,6 +77,53 @@ def create_cloud_app() -> FastAPI:
             "scanCoverage": {"eligibleCount": max(len(candidates), 1), "evaluatedCount": len(candidates), "excludedCount": 0, "missingSymbols": []},
         }
 
+    def alert_candidate(alert: dict[str, Any], rank: int) -> dict[str, Any]:
+        instrument = alert.get("instruments") or {}
+        rationale = alert.get("rationale") or {}
+        return {
+            "id": alert["id"], "rank": rank, "symbol": instrument.get("symbol", "?"),
+            "company": instrument.get("company_name") or instrument.get("symbol", "?"),
+            "sector": instrument.get("sector") or "Unclassified", "price": float(alert["entry_price"]),
+            "changePercent": 0, "score": int(float(alert["score"])), "state": alert["state"],
+            "setup": "Daily range breakout", "volumeRatio": 0, "entry": float(alert["entry_price"]),
+            "stop": float(alert["stop_loss"]), "targetOne": float(alert["tp1"]), "targetTwo": float(alert["tp2"]),
+            "probability": int(float(alert["probability"])) if alert.get("probability") is not None else None,
+            "reasons": rationale.get("reasons", []), "contradictions": rationale.get("contradictions", []),
+        }
+
+    @app.get("/api/cloud/scans/history")
+    def cloud_scan_history(authorization: str = Header(default="")) -> dict[str, Any]:
+        client, _ = user_client(authorization)
+        rows = client.select("scan_runs", {
+            "select": "*,trade_alerts(*,instruments(symbol,company_name,sector))",
+            "status": "eq.COMPLETE", "order": "completed_at.desc", "limit": "30",
+        })
+        runs = []
+        for row in rows:
+            metadata = row.get("metadata") or {}
+            alerts = sorted(row.get("trade_alerts") or [], key=lambda item: float(item["score"]), reverse=True)
+            runs.append({
+                "id": row["id"], "slotKey": row["job_key"], "status": "COMPLETE",
+                "as_of": metadata.get("as_of") or row["completed_at"], "completedAt": row["completed_at"],
+                "source": metadata.get("source", "supabase_cloud"), "strategyVersion": row["strategy_version"],
+                "universeVersion": metadata.get("universe_version", "NIFTY500"),
+                "evaluatedCount": row["evaluated_count"],
+                "excludedCount": max(int(row["universe_size"]) - int(row["evaluated_count"]), 0),
+                "coverageRatio": float(metadata.get("coverage_ratio", 1)),
+                "candidates": [alert_candidate(alert, index + 1) for index, alert in enumerate(alerts[:5])],
+            })
+        return {"retentionDays": 30, "scheduleSlots": ["09:15–15:30", "18:30"], "timezone": "Asia/Kolkata", "archiveLimit": 5, "runs": runs}
+
+    @app.get("/api/cloud/scheduler/status")
+    def cloud_scheduler_status(authorization: str = Header(default="")) -> dict[str, Any]:
+        user_client(authorization)
+        enabled = os.environ.get("CLOUD_JOBS_ENABLED", "false").lower() == "true"
+        return {
+            "enabled": enabled, "timezone": "Asia/Kolkata", "calendarName": "GitHub Actions market schedule",
+            "currentDayIsSession": True, "scheduleSlots": ["09:15–15:30 every 15m", "18:30 EOD"],
+            "activeWeekdays": [0, 1, 2, 3, 4], "nextRunAt": None, "jobs": [],
+        }
+
     @app.post("/api/cloud/paper/orders")
     def create_cloud_paper_order(body: dict[str, Any], authorization: str = Header(default="")) -> dict[str, Any]:
         client, user = user_client(authorization)

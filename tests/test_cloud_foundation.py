@@ -29,6 +29,12 @@ def test_auth_migration_creates_risk_profile_for_new_user():
     assert "insert into public.risk_settings" in sql
 
 
+def test_scheduler_migration_enables_jobs_and_preserves_alert_records():
+    sql = (ROOT / "supabase/migrations/202611240004_enable_jobs_and_scan_retention.sql").read_text()
+    assert "enabled = true" in sql
+    assert "on delete set null" in sql
+
+
 def test_telegram_webhook_fails_closed_without_secret(monkeypatch):
     monkeypatch.delenv("TELEGRAM_WEBHOOK_SECRET", raising=False)
     response = TestClient(create_cloud_app()).post("/api/telegram/webhook", json={})

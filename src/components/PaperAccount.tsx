@@ -4,6 +4,7 @@ import { usePaperAccount } from "../app/usePaperAccount";
 import { formatDateTime, formatMoney } from "../config/dashboard";
 import type { ExitReplayResult, PaperOrder, PaperPosition, ReplayResult } from "../domain/types";
 import { Icon } from "./Icons";
+import { cloudMode } from "../auth/supabaseAuth";
 
 const activeStatuses = new Set<PaperOrder["status"]>(["PENDING_SIMULATION", "PARTIALLY_FILLED"]);
 const statusLabel: Record<PaperOrder["status"], string> = {
@@ -77,7 +78,7 @@ export function PaperAccount({ onLedgerChange }: { onLedgerChange: () => void })
         <div className="position-stat stop"><span>Current stop</span><b>{formatMoney(position.current_stop)}</b><small>{position.trailing_active ? "confirmed paper trail" : "initial stop"}</small></div>
         <div className="position-stat"><span>TP1 / TP2</span><b>{formatMoney(position.target_one)} / {formatMoney(position.target_two)}</b><small>{position.tp1_filled_quantity} TP1 shares exited</small></div>
         <div className="position-stat"><span>Realized P&amp;L</span><b className={position.realized_pnl >= 0 ? "positive" : "negative"}>{formatMoney(position.realized_pnl)}</b><small>{formatMoney(position.exit_fees)} exit fees</small></div>
-        <div className="position-action">{position.status === "OPEN" ? <button className="primary-button" disabled={busyId === position.id} onClick={() => advanceExit(position)}>{busyId === position.id ? "Processing…" : "Advance exit replay"}<Icon name="arrow"/></button> : <span>Position lifecycle complete</span>}</div>
+        <div className="position-action">{position.status === "OPEN" ? cloudMode ? <span>Forward-paper monitoring runs during market cycles</span> : <button className="primary-button" disabled={busyId === position.id} onClick={() => advanceExit(position)}>{busyId === position.id ? "Processing…" : "Advance exit replay"}<Icon name="arrow"/></button> : <span>Position lifecycle complete</span>}</div>
       </article>)}</div>
     </div>
     <div className="orders-panel">
@@ -88,7 +89,7 @@ export function PaperAccount({ onLedgerChange }: { onLedgerChange: () => void })
         <div className="order-stat"><span>Entry</span><b>{formatMoney(order.entry_price)}</b><small>{order.average_fill_price ? `avg ${formatMoney(order.average_fill_price)}` : "not filled"}</small></div>
         <div className="order-stat"><span>Initial stop</span><b>{formatMoney(order.stop_price)}</b><small>{formatMoney(order.planned_risk)} planned risk</small></div>
         <div className="order-stat"><span>Fees</span><b>{formatMoney(order.fees)}</b><small>estimated</small></div>
-        <div className="order-actions">{activeStatuses.has(order.status) ? <><button className="primary-button" disabled={busyId === order.id} onClick={() => advance(order)}>{busyId === order.id ? "Processing…" : "Advance replay"}<Icon name="arrow"/></button><button className="secondary-button" disabled={busyId === order.id} onClick={() => cancel(order)}>Cancel remaining</button></> : <span>Lifecycle complete</span>}</div>
+        <div className="order-actions">{activeStatuses.has(order.status) ? cloudMode ? <span>Forward-paper entry is recorded at approval time.</span> : <><button className="primary-button" disabled={busyId === order.id} onClick={() => advance(order)}>{busyId === order.id ? "Processing…" : "Advance replay"}<Icon name="arrow"/></button><button className="secondary-button" disabled={busyId === order.id} onClick={() => cancel(order)}>Cancel remaining</button></> : <span>Lifecycle complete</span>}</div>
       </article>)}</div>
     </div>
   </section>;
