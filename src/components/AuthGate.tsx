@@ -2,20 +2,36 @@ import { FormEvent, ReactNode, useEffect, useState } from "react";
 import { cloudMode, isRecoveryLink, requestPasswordReset, restoreSession, signIn, signUp, signupEnabled, updatePassword } from "../auth/supabaseAuth";
 
 export function AuthGate({ children }: { children: ReactNode }) {
-  const [authenticated, setAuthenticated] = useState(() => !cloudMode);
+  const [authenticated, setAuthenticated] = useState<null | boolean>(null);
   const [checking, setChecking] = useState(cloudMode);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [mode, setMode] = useState<"sign-in" | "sign-up" | "forgot" | "reset">(() => isRecoveryLink() ? "reset" : "sign-in");
   const [notice, setNotice] = useState("");
   useEffect(() => {
-    if (!cloudMode) return;
+    if (!cloudMode) {
+      setAuthenticated(true);
+      return;
+    }
     void restoreSession()
       .then(session => setAuthenticated(Boolean(session)))
       .catch(reason => setError(reason instanceof Error ? reason.message : "Cloud authentication is unavailable"))
       .finally(() => setChecking(false));
   }, []);
-  if (authenticated) return <>{children}</>;
+  if (checking) return <>{children}</>;
+  if (authenticated === null && !error) return <>{children}</>;
+  if (authenticated === false || error) {
+    return <main className="auth-shell"><form className="auth-card">
+      <span className="eyebrow">PRIVATE PAPER-RESEARCH TERMINAL</span>
+      <h1>Sign in to SignalDesk</h1>
+      <p>Your Supabase session protects alerts, paper positions and portfolio records.</p>
+      <label>Email<input name="email" type="email" autoComplete="username" required disabled={checking}/></label>
+      <label>Password<input name="password" type="password" autoComplete="current-password" required disabled={checking}/></label>
+      {error && <p className="auth-error" role="alert">{error}</p>}
+      <button type="submit" disabled={busy || checking}>{checking ? "Checking session…" : busy ? "Please wait…" : "Sign in"}</button>
+    </form></main>;
+  }
+  return <>{children}</>;
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault(); setBusy(true); setError("");
     const data = new FormData(event.currentTarget);

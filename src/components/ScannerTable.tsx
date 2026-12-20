@@ -10,7 +10,7 @@ export function ScannerTable({ candidates, selectedId, onSelect, onViewHistory }
   return <section className="scanner-panel">
     <div className="section-title"><div><span className="eyebrow">RANKED OPPORTUNITIES</span><h2>Today’s signal board</h2><p>Evidence-weighted setups aligned with current market conditions.</p></div><button className="text-button" onClick={onViewHistory}>Scan history <Icon name="arrow"/></button></div>
     <div className="table-wrap"><table><thead><tr><th>Rank / Symbol</th><th>Signal</th><th>Setup</th><th>Price</th><th>Flow</th><th>Score</th><th aria-label="Open plan"/></tr></thead>
-      <tbody>{candidates.map(item => <tr className={selectedId === item.id ? "selected" : ""} key={item.id} onClick={() => onSelect(item)} tabIndex={0} onKeyDown={event => event.key === "Enter" && onSelect(item)}>
+      <tbody>{candidates.map(item => <tr className={selectedId === item.id ? "selected" : ""} key={item.id} onClick={() => onSelect(item)}>
         <td><div className="symbol-cell"><span>{String(item.rank).padStart(2, "0")}</span><div><b>{item.symbol}</b><small>{item.sector}</small></div></div></td>
         <td><span className={`state ${stateClass[item.state]}`}><i/>{item.state}</span></td>
         <td><b className="setup">{item.setup}</b><small>{item.volumeRatio.toFixed(1)}× avg volume</small></td>

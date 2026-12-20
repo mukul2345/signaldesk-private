@@ -52,16 +52,25 @@ export function App() {
     <Sidebar active={active} candidateCount={data.candidates.length} onNavigate={setActive}/>
     <main>
       <header className="topbar">
-          <div><span className={`session-dot ${connection}`}/><b>{data.market_status}</b><span className="divider"/><span>{connection === "connected" ? "Local API connected" : connection === "loading" ? "Connecting to local API…" : "Frontend demo fallback"}</span></div>
-        <div className="top-actions"><span className="mode-badge">{dashboardConfig.mode}</span><span className="demo-badge">{officialNse ? "NSE EOD" : dashboardConfig.dataLabel}</span><button className="icon-button" aria-label="Search"><Icon name="search"/></button><button className="icon-button notification" aria-label="Daily analysis alerts" aria-expanded={briefOpen} onClick={() => setBriefOpen(value => !value)}><Icon name="bell"/><i/></button></div>
+          <div><span className={`session-dot ${connection}`}/><b>{data.market_status}</b><span className="divider"/><span>{connection === "connected" ? "Live data" : connection === "loading" ? "Connecting…" : connection === "fallback" ? "Demo mode" : "Checking…"}</span></div>
+        <div className="top-actions"><span className="mode-badge">{dashboardConfig.mode}</span><span className="demo-badge">{officialNse ? "NSE EOD" : dashboardConfig.dataLabel}</span><button className="icon-button" aria-label="Search"><Icon name="search"/></button><button className="icon-button notification" aria-label="Daily analysis alerts" aria-expanded={briefOpen} onClick={() => setBriefOpen(value => !value)}><Icon name="bell"/><i/></button><button className="icon-button" aria-label="Refresh data" onClick={() => refresh()}<Icon name="refresh"/></button></div>
       </header>
 
       <div className="content">
-        {active === "Paper account" ? <PaperAccount onLedgerChange={() => refresh()}/> : active === "Journal" ? <Journal/> : active === "Scan history" ? <ScanHistory/> : active === "Settings & health" ? <SettingsHealth/> : <>
-        <section className="hero">
-          <div><span className="eyebrow">PRIVATE RESEARCH TERMINAL</span><h1>Good evening, Mukul.</h1><p>{officialNse ? `Official NSE session ${formatDateTime(data.as_of)}.` : "Illustrative research snapshot."} <b>{readyCount} setups</b> meet the deterministic readiness criteria.</p></div>
-          <div className="next-scan"><Icon name="clock"/><div><span>NEXT RESEARCH RUN</span><b>{data.next_scan}</b></div><button aria-label="View schedule"><Icon name="chevron"/></button></div>
-        </section>
+        {active === "Overview" ? (
+          <section className="hero">
+            <div><span className="eyebrow">PRIVATE RESEARCH TERMINAL</span><h1>Good evening, Mukul.</h1><p>{officialNse ? `Official NSE session ${formatDateTime(data.as_of)}.` : "Illustrative research snapshot."} <b>{readyCount} setups</b> meet the deterministic readiness criteria.</p></div>
+            <div className="next-scan"><Icon name="clock"/><div><span>NEXT RESEARCH RUN</span><b>{data.next_scan}</b></div><button aria-label="View schedule"><Icon name="chevron"/></button></div>
+          </section>
+        ) : active === "Scanner" ? (
+          <div className={`workspace ${selected ? "with-plan" : ""}`}>
+            <ScannerTable candidates={filtered} selectedId={selected?.id ?? ""} onSelect={selectCandidate} onViewHistory={() => setActive("Scan history")}/>
+            {selected && (
+              <TradePlan candidate={selected} onClose={() => setSelectedId("")} onCreatePaperOrder={createPaperOrder} orderState={existingOrder && orderState.status === "idle" ? { status: "success", label: existingOrder.status === "FILLED" ? "Paper position open" : existingOrder.status === "PARTIALLY_FILLED" ? "Paper entry partial" : "Paper order pending", message: existingOrder.status === "FILLED" ? `${existingOrder.filled_quantity} ${existingOrder.symbol} shares are held in the paper account · ${formatMoney(existingOrder.planned_risk)} initial risk` : `${existingOrder.filled_quantity} / ${existingOrder.quantity} ${existingOrder.symbol} shares filled · ${formatMoney(existingOrder.planned_risk)} reserved risk` } : orderState}/>
+            )}
+          </div>
+        ) : active === "Paper account" ? <PaperAccount onLedgerChange={() => refresh()}/> : active === "Journal" ? <Journal/> : active === "Scan history" ? <ScanHistory/> : active === "Settings & health" ? <SettingsHealth/> : <>
+        </div>
 
         <MarketPulse indices={data.indices}/>
 
@@ -71,14 +80,7 @@ export function App() {
 
         <div className="filter-row"><div>{filters.map(item => <button key={item} className={filter === item ? "active" : ""} onClick={() => setFilter(item)}>{item}{item === "Ready" && <span>{readyCount}</span>}</button>)}</div><p><span/> {officialNse ? "Official NSE EOD scan" : "Demo scan"} · {coveragePercent}% coverage ({resolvedCoverage}/{data.scanCoverage.eligibleCount}) · {data.policy.displayLimit} result limit</p></div>
 
-        <div className={`workspace ${selected ? "with-plan" : ""}`}>
-          <ScannerTable candidates={filtered} selectedId={selected?.id ?? ""} onSelect={selectCandidate} onViewHistory={() => setActive("Scan history")}/>
-          {selected && (
-            <TradePlan candidate={selected} onClose={() => setSelectedId("")} onCreatePaperOrder={createPaperOrder} orderState={existingOrder && orderState.status === "idle" ? { status: "success", label: existingOrder.status === "FILLED" ? "Paper position open" : existingOrder.status === "PARTIALLY_FILLED" ? "Paper entry partial" : "Paper order pending", message: existingOrder.status === "FILLED" ? `${existingOrder.filled_quantity} ${existingOrder.symbol} shares are held in the paper account · ${formatMoney(existingOrder.planned_risk)} initial risk` : `${existingOrder.filled_quantity} / ${existingOrder.quantity} ${existingOrder.symbol} shares filled · ${formatMoney(existingOrder.planned_risk)} reserved risk` } : orderState}/>
-          )}
-        </div>
-        </>}
-        <footer><span>SignalDesk research workspace</span><p>{officialNse ? "Official NSE EOD data · Informational, non-commercial research only" : "Illustrative information"} · No investment guarantee</p></footer>
+        </footer><span>SignalDesk research workspace</span><p>{officialNse ? "Official NSE EOD data · Informational, non-commercial research only" : "Illustrative information"} · No investment guarantee</p></footer>
       </div>
       {briefOpen && <DailyBriefPanel onClose={() => setBriefOpen(false)}/>}
     </main>
