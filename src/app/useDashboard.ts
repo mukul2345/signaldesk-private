@@ -15,7 +15,7 @@ const fallback: DashboardPayload = {
   scanCoverage: { eligibleCount: 0, evaluatedCount: 0, excludedCount: 0, missingSymbols: [] }
 };
 
-let refreshInterval: NodeJS.Timeout | null = null;
+let refreshInterval: ReturnType<typeof setInterval> | null = null;
 
 export function useDashboard() {
   const [data, setData] = useState<DashboardPayload>(fallback);
