@@ -4,10 +4,28 @@
   "outputDirectory": "dist",
   "framework": "vite",
   "functions": {
-    "api/index.py": { "maxDuration": 60 }
+    "api/index.py": { "maxDuration": 60 },
+    "api/cron": { "maxDuration": 60 }
   },
   "rewrites": [
+    { "source": "/cron", "destination": "/api/cron" },
     { "source": "/api/:path*", "destination": "/api/index.py" },
     { "source": "/:path*", "destination": "/index.html" }
-  ]
+  ],
+  "schedules": {
+    "daily-scan": {
+      "schedule": "0 13 * * 1-5",
+      "timezone": "UTC",
+      "function": "api/cron",
+      "target": "function",
+      "description": "Daily NSE scan at 18:30 IST (13:00 UTC) on weekdays"
+    },
+    "notification-delivery": {
+      "schedule": "0 14 * * 1-5",
+      "timezone": "UTC",
+      "function": "api/cron",
+      "target": "function",
+      "description": "Telegram notification delivery at 19:30 IST (14:00 UTC) on weekdays"
+    }
+  }
 }
